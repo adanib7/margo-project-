@@ -33,7 +33,12 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/check_auth.php';
 require_once __DIR__ . '/plano_db.php';
 require_once __DIR__ . '/config_app.php';
-requireLogin();
+require_once __DIR__ . '/reserva_invitado.php';
+// Invitado (reservó sin cuenta): solo ve los códigos que reservó en esta sesión.
+$comoInvitado = !sesionAutenticada() && invitadoPuedeVer(trim((string) ($_GET['codigo'] ?? '')));
+if (!$comoInvitado) {
+    requireLogin();
+}
 
 if (!is_file(__DIR__ . '/lib/fpdf/fpdf.php')) {
     http_response_code(500);
@@ -141,14 +146,16 @@ $reserva = null;
 if ($codigo !== '' && $conn !== null) {
     // SELECT * : así no depende de qué columnas tenga `reservas` en cada
     // servidor (telefono / mesa_id pueden no existir todavía).
-    $stmt = $conn->prepare("SELECT * FROM reservas WHERE codigo = ? AND usuario_id = ? LIMIT 1");
+    $stmt = $conn->prepare($comoInvitado
+        ? "SELECT * FROM reservas WHERE codigo = ? AND usuario_id IS NULL LIMIT 1"
+        : "SELECT * FROM reservas WHERE codigo = ? AND usuario_id = ? LIMIT 1");
     if ($stmt === false) {
         http_response_code(500);
         header('Content-Type: text/plain; charset=utf-8');
         echo 'No se pudo consultar la reserva: ' . $conn->error;
         exit;
     }
-    $stmt->bind_param('si', $codigo, $_SESSION['usuario_id']);
+    $comoInvitado ? $stmt->bind_param('s', $codigo) : $stmt->bind_param('si', $codigo, $_SESSION['usuario_id']);
     $stmt->execute();
     $reserva = $stmt->get_result()->fetch_assoc();
     $stmt->close();

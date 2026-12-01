@@ -30,8 +30,14 @@ $where  = [];
 $params = [];
 $types  = '';
 
+// Reservas hechas sin cuenta: su correo está en `reservas_invitado`.
+$tInv = $conn->query("SHOW TABLES LIKE 'reservas_invitado'");
+$conInvitado = $tInv && $tInv->num_rows > 0;
+$campoEmail = $conInvitado ? 'COALESCE(u.email, ri.email)' : 'u.email';
+$joinInvitado = $conInvitado ? ' LEFT JOIN reservas_invitado ri ON ri.reserva_id = r.id' : '';
+
 if ($search !== '') {
-    $where[]  = '(r.nombre LIKE ? OR r.codigo LIKE ? OR r.telefono LIKE ? OR u.email LIKE ?)';
+    $where[]  = "(r.nombre LIKE ? OR r.codigo LIKE ? OR r.telefono LIKE ? OR {$campoEmail} LIKE ?)";
     $like     = '%' . $search . '%';
     $params[] = $like; $params[] = $like; $params[] = $like; $params[] = $like;
     $types   .= 'ssss';
@@ -59,13 +65,15 @@ switch ($rango) {
 
 // El JOIN con `mesas` solo si el plano está montado en este servidor.
 $select = $conMesa
-    ? "SELECT r.*, m.numero AS mesa_numero, m.capacidad AS mesa_capacidad, u.email AS usuario_email
+    ? "SELECT r.*, m.numero AS mesa_numero, m.capacidad AS mesa_capacidad, {$campoEmail} AS usuario_email,
+              " . ($conInvitado ? 'ri.reserva_id IS NOT NULL' : '0') . " AS es_invitado
        FROM reservas r
        LEFT JOIN mesas m ON m.id = r.mesa_id
-       LEFT JOIN usuarios u ON u.id = r.usuario_id"
-    : "SELECT r.*, NULL AS mesa_numero, NULL AS mesa_capacidad, u.email AS usuario_email
+       LEFT JOIN usuarios u ON u.id = r.usuario_id{$joinInvitado}"
+    : "SELECT r.*, NULL AS mesa_numero, NULL AS mesa_capacidad, {$campoEmail} AS usuario_email,
+              " . ($conInvitado ? 'ri.reserva_id IS NOT NULL' : '0') . " AS es_invitado
        FROM reservas r
-       LEFT JOIN usuarios u ON u.id = r.usuario_id";
+       LEFT JOIN usuarios u ON u.id = r.usuario_id{$joinInvitado}";
 
 $sql = $select;
 if ($where) {
@@ -93,6 +101,7 @@ while ($f = $resultado->fetch_assoc()) {
         'codigo'     => $f['codigo'],
         'nombre'     => $f['nombre'],
         'email'      => $f['usuario_email'] ?? '',
+        'invitado'   => !empty($f['es_invitado']),
         'telefono'   => $f['telefono'] ?? '',
         'fecha'      => $f['fecha'],
         'hora'       => substr((string) $f['hora'], 0, 5),

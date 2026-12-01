@@ -13,7 +13,11 @@ $rol = $_SESSION['rol'] ?? 'usuario';
 
 
   <div class="acciones-usuario">
-    <span class="nombre-usuario"><?= htmlspecialchars($_SESSION['usuario_logueado'] ?? '', ENT_QUOTES, 'UTF-8') ?></span>
-    <a href="<?= buildUrl('/public/login.php?logout=1') ?>" class="boton-salir">Cerrar sesión</a>
+    <?php if (sesionAutenticada()): ?>
+      <span class="nombre-usuario"><?= htmlspecialchars($_SESSION['usuario_logueado'] ?? '', ENT_QUOTES, 'UTF-8') ?></span>
+      <a href="<?= buildUrl('/public/login.php?logout=1') ?>" class="boton-salir">Cerrar sesión</a>
+    <?php else: ?>
+      <a href="<?= buildUrl('/public/login.php') ?>" class="boton-salir">Ingresar</a>
+    <?php endif; ?>
   </div>
 </nav>

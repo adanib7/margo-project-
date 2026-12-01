@@ -81,7 +81,10 @@ function comprobarSesionRequest(): void
         header('Cache-Control: no-store, private');
         header('Pragma: no-cache');
     }
-    $esApi = str_contains($script, '/api/') && !str_ends_with($script, '/api/recuperar_password.php');
+    // Quien reserva sin cuenta (sesión de invitado) solo usa estas tres API;
+    // cada una vuelve a comprobar que sea un invitado válido.
+    $apiInvitado = isset($_SESSION['invitado']) && in_array(basename($script), ['crear_reserva.php', 'plano_disponible.php', 'ocupaciones_horarios.php'], true);
+    $esApi = str_contains($script, '/api/') && !str_ends_with($script, '/api/recuperar_password.php') && !$apiInvitado;
     $esPlano = (str_ends_with($script, '/dashboards/admin_plano.php') || str_ends_with(rtrim($script, '/'), '/plano'))
         && (isset($_GET['action']) || str_contains($_SERVER['CONTENT_TYPE'] ?? '', 'application/json'));
     if (($esApi || $esPlano) && !sesionAutenticada()) {

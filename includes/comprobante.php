@@ -5,16 +5,23 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/check_auth.php';
 require_once __DIR__ . '/plano_db.php';
 require_once __DIR__ . '/config_app.php';
-requireLogin();
+require_once __DIR__ . '/reserva_invitado.php';
+// Invitado (reservó sin cuenta): solo ve los códigos que reservó en esta sesión.
+$comoInvitado = !sesionAutenticada() && invitadoPuedeVer(trim((string) ($_GET['codigo'] ?? '')));
+if (!$comoInvitado) {
+    requireLogin();
+}
 
 $codigo  = trim($_GET['codigo'] ?? '');
 $reserva = null;
 
 if ($codigo !== '' && $conn !== null) {
     // SELECT * : no depende de qué columnas tenga `reservas` en cada servidor.
-    $stmt = $conn->prepare("SELECT * FROM reservas WHERE codigo = ? AND usuario_id = ? LIMIT 1");
+    $stmt = $conn->prepare($comoInvitado
+        ? "SELECT * FROM reservas WHERE codigo = ? AND usuario_id IS NULL LIMIT 1"
+        : "SELECT * FROM reservas WHERE codigo = ? AND usuario_id = ? LIMIT 1");
     if ($stmt !== false) {
-        $stmt->bind_param('si', $codigo, $_SESSION['usuario_id']);
+        $comoInvitado ? $stmt->bind_param('s', $codigo) : $stmt->bind_param('si', $codigo, $_SESSION['usuario_id']);
         $stmt->execute();
         $reserva = $stmt->get_result()->fetch_assoc();
         $stmt->close();
@@ -189,7 +196,7 @@ $labelEstado = ['pendiente' => 'Pendiente', 'confirmada' => 'Confirmada', 'cance
 <body>
 
 <div class="pagina-acciones">
-  <a href="<?= buildUrl('/dashboards/mis-reservas.php') ?>" class="enlace-volver">← Mis reservas</a>
+  <a href="<?= buildUrl($comoInvitado ? '/public/reservar.php' : '/dashboards/mis-reservas.php') ?>" class="enlace-volver">← <?= $comoInvitado ? 'Volver' : 'Mis reservas' ?></a>
   <?php if ($reserva): ?>
     <a class="boton-imprimir" href="<?= buildUrl('/includes/comprobante_pdf.php?codigo=' . urlencode($reserva['codigo'])) ?>">Descargar PDF</a>
   <?php endif; ?>

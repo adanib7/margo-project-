@@ -23,6 +23,12 @@
   const PERSONAS_MIN = 1;
   const PLANO_W = 900, PLANO_H = 560;
   const TOTAL_PASOS = 4;
+  // El resumen del último paso se arma al entrar; el teléfono se escribe ahí mismo.
+  inputTelefono.addEventListener('input', () => {
+    document.getElementById('resumenTelefono').textContent = inputTelefono.value.trim() || '—';
+  });
+  // En /reservar (sin cuenta) la página define RESERVA_INVITADO = true.
+  const INVITADO = typeof RESERVA_INVITADO !== 'undefined' && RESERVA_INVITADO === true;
   let pasoActual = 1;
   let planoData = null;
   let mesaCapacidad = PERSONAS_MAX;
@@ -34,6 +40,7 @@
     personas: 3,
     telefono: 4,
     nombre: 4,
+    email: 4,
   };
 
   // Rango del calendario según la antelación máxima configurada.
@@ -398,8 +405,9 @@
   }
 
   function limpiarErrores() {
-    ['rErrorNombre', 'rErrorFecha', 'rErrorHora', 'rErrorMesa', 'rErrorPersonas', 'rErrorTelefono'].forEach(id => {
-      document.getElementById(id).textContent = '';
+    ['rErrorNombre', 'rErrorFecha', 'rErrorHora', 'rErrorMesa', 'rErrorPersonas', 'rErrorTelefono', 'rErrorEmail'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = '';
     });
     form.querySelectorAll('.campo-wrapper-error').forEach(el => el.classList.remove('campo-wrapper-error'));
   }
@@ -453,6 +461,16 @@
       marcarError('rTelefono', 'rErrorTelefono', 'Ingresá un teléfono válido.');
       ok = false;
     }
+    if (INVITADO) {
+      const email = document.getElementById('rEmail').value.trim();
+      if (!email) {
+        marcarError('rEmail', 'rErrorEmail', 'Ingresá tu correo: ahí te mandamos el código.');
+        ok = false;
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        marcarError('rEmail', 'rErrorEmail', 'Ingresá un correo válido.');
+        ok = false;
+      }
+    }
     return ok;
   }
 
@@ -500,6 +518,10 @@
       comentario: document.getElementById('rComentario').value.trim(),
       telefono:   document.getElementById('rTelefono').value.trim(),
     };
+    if (INVITADO) {
+      payload.email = document.getElementById('rEmail').value.trim();
+      payload.sitio_web = document.getElementById('rSitioWeb').value;
+    }
 
     try {
       const res = await fetch(BASE + '/api/crear_reserva.php', {
@@ -531,6 +553,7 @@
           mesa:     ['rMesa',     'rErrorMesa'],
           personas: ['rPersonas', 'rErrorPersonas'],
           telefono: ['rTelefono', 'rErrorTelefono'],
+          email:    ['rEmail',    'rErrorEmail'],
         };
         // Volver al primer paso que contiene un error reconocido del servidor.
         const campos = [];

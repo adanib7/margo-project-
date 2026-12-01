@@ -5,13 +5,19 @@ require_once '../includes/config.php';
 require_once '../includes/plano_db.php';
 require_once '../includes/config_app.php';
 require_once '../includes/mailer.php';
+require_once '../includes/reserva_invitado.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
+// Con cuenta, o como invitado desde /reservar (sin cuenta, con correo obligatorio).
+$invitado = false;
 if (!isset($_SESSION['usuario_id'])) {
-    http_response_code(401);
-    echo json_encode(['ok' => false, 'mensaje' => 'Debés iniciar sesión para reservar.']);
-    exit;
+    if (!esInvitado()) {
+        http_response_code(401);
+        echo json_encode(['ok' => false, 'mensaje' => 'Debés iniciar sesión para reservar.']);
+        exit;
+    }
+    $invitado = true;
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -28,8 +34,13 @@ if ($conn === null) {
 
 ensureMesaTable($conn);
 ensureReservaMesaColumn($conn);
+if ($invitado) {
+    // Antes de la transacción: son cambios de estructura (se crean una sola vez).
+    ensureReservaUsuarioOpcional($conn);
+    ensureReservasInvitadoTable($conn);
+}
 
-$body       = json_decode(file_get_contents('php://input'), true);
+$body       = json_decode(file_get_contents('php://input'), true) ?: [];
 $nombre     = trim($body['nombre']     ?? '');
 $fecha      = trim($body['fecha']      ?? '');
 $hora       = trim($body['hora']       ?? '');
@@ -37,10 +48,21 @@ $personas   = (int) ($body['personas'] ?? 0);
 $comentario = trim($body['comentario'] ?? '');
 $telefono   = trim($body['telefono'] ?? '');
 $mesaId     = (int) ($body['mesa_id'] ?? 0);
-$usuarioId  = (int) $_SESSION['usuario_id'];
+$usuarioId  = $invitado ? null : (int) $_SESSION['usuario_id'];
+$emailInvitado = $invitado ? trim((string) ($body['email'] ?? '')) : '';
 
 $errores = [];
 $mesaNumero = null;
+
+if ($invitado) {
+    if ($emailInvitado === '' || strlen($emailInvitado) > 255 || !filter_var($emailInvitado, FILTER_VALIDATE_EMAIL)) {
+        $errores['email'] = 'Ingresá un correo válido: ahí te mandamos el código de la reserva.';
+    }
+    if (mb_strlen($nombre) > 255) {
+        $errores['nombre'] = 'El nombre es demasiado largo.';
+    }
+    $comentario = mb_substr($comentario, 0, 500);
+}
 
 if ($nombre === '') {
     $errores['nombre'] = 'El nombre es obligatorio.';
@@ -98,6 +120,18 @@ if (!empty($errores)) {
     http_response_code(422);
     echo json_encode(['ok' => false, 'errores' => $errores]);
     exit;
+}
+
+// Invitado: límites por correo/teléfono/IP y controles contra bots. (La consulta
+// por usuario de abajo no le afecta: usuario_id NULL no coincide con nada.)
+if ($invitado) {
+    $rechazo = invitadoRechazo($conn, $body, $emailInvitado, $telefono, $fecha);
+    if ($rechazo) {
+        $conn->rollback();
+        http_response_code($rechazo[0]);
+        echo json_encode(['ok' => false, 'mensaje' => $rechazo[1]]);
+        exit;
+    }
 }
 
 // Límites por usuario contra el spam (panel de Configuración, 0 = sin límite).
@@ -185,32 +219,40 @@ if ($stmt === false) {
 }
 
 if ($stmt->execute()) {
+    $reservaId = (int) $conn->insert_id;
     $stmt->close();
+    if ($invitado) {
+        // Contacto del invitado: sirve para los límites y para que el local le escriba.
+        invitadoGuardar($conn, $reservaId, $emailInvitado, $telefono);
+    }
     $conn->commit();
+    if ($invitado) {
+        invitadoRecordar($codigo);
+    }
 
     // Correo de confirmación al cliente. Si falla, la reserva ya está hecha:
     // no se corta ni se devuelve error, solo se informa en 'email_enviado'.
     $emailEnviado = false;
     if (mailHabilitado()) {
-        $u = $conn->prepare("SELECT email FROM usuarios WHERE id = ?");
+        $emailUsuario = $emailInvitado;
+        $u = $invitado ? false : $conn->prepare("SELECT email FROM usuarios WHERE id = ?");
         if ($u !== false) {
             $u->bind_param('i', $usuarioId);
             $u->execute();
             $emailUsuario = trim((string) ($u->get_result()->fetch_assoc()['email'] ?? ''));
             $u->close();
-
-            if ($emailUsuario !== '') {
-                [$asunto, $html] = correoConfirmacionReserva([
-                    'codigo'      => $codigo,
-                    'nombre'      => $nombre,
-                    'fecha'       => $fecha,
-                    'hora'        => $hora,
-                    'personas'    => $personas,
-                    'mesa_numero' => $mesaNumero,
-                    'comentario'  => $comentario,
-                ]);
-                [$emailEnviado] = enviarCorreoBrevo($emailUsuario, $nombre, $asunto, $html);
-            }
+        }
+        if ($emailUsuario !== '') {
+            [$asunto, $html] = correoConfirmacionReserva([
+                'codigo'      => $codigo,
+                'nombre'      => $nombre,
+                'fecha'       => $fecha,
+                'hora'        => $hora,
+                'personas'    => $personas,
+                'mesa_numero' => $mesaNumero,
+                'comentario'  => $comentario,
+            ]);
+            [$emailEnviado] = enviarCorreoBrevo($emailUsuario, $nombre, $asunto, $html);
         }
     }
 
@@ -228,6 +270,8 @@ if ($stmt->execute()) {
         'telefono'      => $telefono,
         'mesa'          => $mesaNumero,
         'email_enviado' => $emailEnviado,
+        'invitado'      => $invitado,
+        'email'         => $invitado ? $emailInvitado : null,
     ]);
 } else {
     $stmt->close();

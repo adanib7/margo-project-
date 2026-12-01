@@ -121,7 +121,8 @@
           + '<span class="material-symbols-outlined">delete</span></button>');
       }
 
-      const contacto = [r.telefono, r.email].filter(Boolean).map(escaparHtml).join(' · ') || '—';
+      const contacto = ([r.telefono, r.email].filter(Boolean).map(escaparHtml).join(' · ') || '—')
+        + (r.invitado ? ' <span class="res-chip-invitado" title="Reservó sin crear cuenta">sin cuenta</span>' : '');
       const chipHoy  = esHoy(r.fecha) ? ' <span class="res-chip-hoy">hoy</span>' : '';
 
       const casilla = cancelada ? '' : '<input type="checkbox" class="res-sel" value="' + r.id + '" aria-label="Seleccionar ' + escaparHtml(r.codigo) + '">';

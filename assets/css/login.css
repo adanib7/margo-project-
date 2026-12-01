@@ -359,6 +359,28 @@ body {
 
 .login-google { display: flex; justify-content: center; min-height: 44px; }
 
+/* Reservar sin cuenta: tercera vía, debajo de Google */
+.login-invitado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  min-height: 56px;
+  border: 1.5px dashed var(--gris-300);
+  border-radius: var(--radius-md);
+  color: var(--fg-default);
+  text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.login-invitado:hover { border-color: var(--verde-700); border-style: solid; background: var(--verde-50); }
+.login-invitado:focus-visible { outline: 3px solid var(--dorado-300); outline-offset: 2px; }
+.login-invitado-icono { color: var(--verde-700); font-size: 24px; }
+.login-invitado-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.login-invitado-texto strong { font-family: var(--font-display); font-size: 14px; font-weight: 600; color: var(--verde-700); }
+.login-invitado-texto small { font-size: 12.5px; line-height: 1.4; color: var(--fg-muted); }
+.login-invitado > .material-symbols-outlined:last-child { color: var(--fg-muted); font-size: 20px; }
+
 /* ===== Celular: la foto pasa a ser una franja arriba ===== */
 @media (max-width: 860px) {
   .login { grid-template-columns: minmax(0, 1fr); }

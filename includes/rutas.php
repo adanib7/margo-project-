@@ -5,6 +5,7 @@ function rutasPantallas(): array
     return [
         '/index.php' => '/',
         '/public/login.php' => '/ingresar',
+        '/public/reservar.php' => '/reservar',
         '/dashboards/user.php' => '/panel',
         '/dashboards/admin.php' => '/admin',
         '/dashboards/superadmin.php' => '/superadmin',

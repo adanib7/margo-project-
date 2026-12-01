@@ -12,6 +12,7 @@ RedirectMatch 404 (?i)/includes/(db_config|mail_config)(\.example)?\.php$
 # URLs de las pantallas. La sustitución es interna y conserva los parámetros.
 RewriteEngine On
 RewriteRule ^ingresar/?$ public/login.php [L]
+RewriteRule ^reservar/?$ public/reservar.php [L]
 RewriteRule ^panel/?$ dashboards/user.php [L]
 RewriteRule ^admin/?$ dashboards/admin.php [L]
 RewriteRule ^superadmin/?$ dashboards/superadmin.php [L]

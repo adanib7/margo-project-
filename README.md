@@ -170,3 +170,15 @@ Los comprobantes usan numeracion interna (serie X) y se imprimen como documento
 no fiscal hasta conectar un proveedor de facturacion electronica en
 `includes/cfe_proveedor.php`. Los mozos se crean en Gestion de usuarios con rol
 "Mozo" y al entrar van directo a `/mozo`.
+
+RESERVAR SIN CUENTA:
+
+En `/ingresar` aparece "Reservar sin cuenta", que lleva a `/reservar`. Usa el mismo
+formulario de 4 pasos del panel y pide ademas el correo. El invitado ve su codigo
+y descarga el comprobante en ese momento; despues no puede verla ni cancelarla
+desde la web. Limites: los de Configuracion por correo o telefono, y como maximo
+5 reservas de invitado por IP por hora; hay un campo trampa para bots y se
+rechazan los envios hechos en menos de 3 segundos. En el panel de reservas
+aparecen con la etiqueta "sin cuenta" y el correo del cliente. La tabla
+`reservas_invitado` se crea sola; si el hosting no lo permite, importar
+`base de datos/reservas_invitado.sql`.

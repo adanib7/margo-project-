@@ -3,10 +3,11 @@ require_once __DIR__ . '/../includes/sesion.php';
 iniciarSesion();
 require_once '../includes/config.php';
 require_once '../includes/plano_db.php';
+require_once '../includes/reserva_invitado.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-if (!isset($_SESSION['usuario_id'])) {
+if (!isset($_SESSION['usuario_id']) && !esInvitado()) {
     http_response_code(401);
     echo json_encode(['ok' => false, 'mensaje' => 'Debés iniciar sesión para ver el plano.']);
     exit;

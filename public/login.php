@@ -109,6 +109,15 @@ $h = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
           <p class="login-separador"><span>o continuá con</span></p>
           <div class="login-google g_id_signin" data-type="standard" data-size="large" data-theme="outline"
                data-text="continue_with" data-shape="rectangular" data-logo_alignment="center" data-width="300"></div>
+
+          <a href="<?= buildUrl('/public/reservar.php') ?>" class="login-invitado">
+            <span class="material-symbols-outlined login-invitado-icono" aria-hidden="true">event_available</span>
+            <span class="login-invitado-texto">
+              <strong>Reservar sin cuenta</strong>
+              <small>Rápido y sin registrarte. No vas a poder ver ni cancelar tus reservas desde la web.</small>
+            </span>
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+          </a>
         </form>
 
         <!-- Registrarse -->
