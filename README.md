@@ -156,3 +156,17 @@ Se admiten mesas cuadradas, redondas y triangulares y se conserva el plano del c
 Al publicar esta version, subir juntos `dashboards/admin_plano.php`,
 `assets/js/admin_plano.js`, `assets/js/plano_distribucion.js` y `assets/css/dashboard.css`.
 El POST devuelve las mesas con sus ID reales y guarda el lote en una transaccion.
+
+CAJA Y FACTURACION:
+
+Pantallas `/caja`, `/mozo`, `/carta`, `/cierre-caja` y `/ventas`. Las tablas
+(`carta_productos`, `cuentas`, `cuenta_items`, `pagos`, `comprobantes`,
+`turnos_caja`) se crean solas la primera vez que un admin abre `/caja`. Si el
+hosting no deja crear tablas desde PHP, importar antes `base de datos/facturacion.sql`
+(no borra datos y se puede ejecutar mas de una vez). La carta de ejemplo se carga
+sola si esta vacia: revisarla o borrarla desde `/carta`.
+
+Los comprobantes usan numeracion interna (serie X) y se imprimen como documento
+no fiscal hasta conectar un proveedor de facturacion electronica en
+`includes/cfe_proveedor.php`. Los mozos se crean en Gestion de usuarios con rol
+"Mozo" y al entrar van directo a `/mozo`.

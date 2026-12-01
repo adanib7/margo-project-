@@ -3,6 +3,7 @@ require_once __DIR__ . '/../includes/sesion.php';
 iniciarSesion();
 require_once '../includes/config.php';
 require_once '../includes/check_auth.php';
+require_once '../includes/caja_beta.php';
 require_once '../includes/plano_db.php';
 requireRole('admin', 'superadmin');
 $pageTitle = 'Panel de Administración';
@@ -58,7 +59,7 @@ require_once '../includes/header.php';
         <div class="icono icono-primary">
           <span class="material-symbols-outlined">point_of_sale</span>
         </div>
-        <h2>Caja y facturación</h2>
+        <h2>Caja y facturación<?= cajaBeta() ?></h2>
       </div>
       <p class="tarjeta-texto">Cobrá desde el plano de mesas, dividí cuentas, emití e-Ticket o e-Factura y cerrá la caja.</p>
     </a>

@@ -3,6 +3,7 @@ require_once __DIR__ . '/../includes/sesion.php';
 iniciarSesion();
 require_once '../includes/config.php';
 require_once '../includes/check_auth.php';
+require_once '../includes/caja_beta.php';
 requireRole('admin', 'superadmin');
 
 $pageTitle = 'Caja y facturación';
@@ -27,7 +28,7 @@ require_once '../includes/header.php';
         Panel principal
       </a>
       <p class="cj-eyebrow">Caja y facturación · e-Ticket y e-Factura</p>
-      <h1 class="titulo-pagina">La caja es el salón</h1>
+      <h1 class="titulo-pagina">La caja es el salón<?= cajaBeta() ?></h1>
       <p class="subtitulo-pagina">Tocá una mesa para ver su cuenta, cargar pedidos, dividirla y cobrarla.</p>
     </div>
     <div class="cj-enlaces">
@@ -38,6 +39,8 @@ require_once '../includes/header.php';
       <a class="cj-enlace" href="<?= buildUrl('/dashboards/cierre_caja.php') ?>"><span class="material-symbols-outlined" aria-hidden="true">lock</span>Cierre de caja</a>
     </div>
   </header>
+
+  <?= cajaBetaAviso() ?>
 
   <div class="cj-stats">
     <div class="cj-stat"><div class="cj-stat-label">Mesas abiertas</div><div class="cj-stat-valor" id="stAbiertas">—</div></div>

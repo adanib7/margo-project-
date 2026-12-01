@@ -2476,3 +2476,55 @@ body {
 .aviso-texto { flex: 1; min-width: 0; }
 .aviso-texto strong { display: block; color: #ffffff; font-weight: 600; font-size: 0.9rem; }
 .aviso-ver { color: #ffffff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ===== MÓDULO EN BETA (caja y facturación) ===== */
+.cj-beta {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: .5rem;
+  padding: .2rem .55rem;
+  border-radius: 9999px;
+  background-color: #264220;
+  color: #e7c077;
+  font-family: 'Montserrat', sans-serif;
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  position: relative;
+  top: -2px;
+  white-space: nowrap;
+}
+.tarjeta-cabecera h2 .cj-beta { font-size: .58rem; top: -1px; }
+
+.cj-beta-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1rem;
+  margin-bottom: 1rem;
+  padding: .85rem 1.1rem;
+  border: 1.5px dashed rgba(38, 66, 32, .35);
+  border-radius: .9rem;
+  background-color: #f4f4ee;
+  color: #2f3a2c;
+}
+.cj-beta-aviso[hidden] { display: none; }
+.cj-beta-aviso > .material-symbols-outlined { font-size: 1.6rem; color: #264220; }
+.cj-beta-aviso-texto { flex: 1 1 280px; min-width: 0; font-size: .88rem; line-height: 1.5; }
+.cj-beta-aviso-texto strong { display: block; font-family: 'Montserrat', sans-serif; color: #264220; }
+.cj-beta-cerrar {
+  border: 1.5px solid #264220;
+  border-radius: .6rem;
+  background: #fff;
+  color: #264220;
+  padding: .55rem 1rem;
+  min-height: 40px;
+  font-family: 'Montserrat', sans-serif;
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cj-beta-cerrar:hover { background-color: #eef3ea; }

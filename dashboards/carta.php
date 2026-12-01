@@ -3,6 +3,7 @@ require_once __DIR__ . '/../includes/sesion.php';
 iniciarSesion();
 require_once '../includes/config.php';
 require_once '../includes/check_auth.php';
+require_once '../includes/caja_beta.php';
 require_once '../includes/facturacion_db.php';
 requireRole('admin', 'superadmin');
 
@@ -21,7 +22,7 @@ require_once '../includes/header.php';
     <div>
       <a href="<?= buildUrl('/dashboards/caja.php') ?>" class="enlace-volver"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Volver a la caja</a>
       <p class="cj-eyebrow">Caja y facturación</p>
-      <h1 class="titulo-pagina">Carta y precios</h1>
+      <h1 class="titulo-pagina">Carta y precios<?= cajaBeta() ?></h1>
       <p class="subtitulo-pagina">Lo que el mozo y la caja pueden cargar. Los precios van con IVA incluido.</p>
     </div>
     <button type="button" class="boton-accion" id="btnNuevoProducto"><span class="material-symbols-outlined" aria-hidden="true">add</span>Nuevo producto</button>

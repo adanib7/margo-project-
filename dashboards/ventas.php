@@ -3,6 +3,7 @@ require_once __DIR__ . '/../includes/sesion.php';
 iniciarSesion();
 require_once '../includes/config.php';
 require_once '../includes/check_auth.php';
+require_once '../includes/caja_beta.php';
 require_once '../includes/facturacion_db.php';
 requireRole('admin', 'superadmin');
 
@@ -21,7 +22,7 @@ require_once '../includes/header.php';
     <div>
       <a href="<?= buildUrl('/dashboards/caja.php') ?>" class="enlace-volver"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Volver a la caja</a>
       <p class="cj-eyebrow">Caja y facturación</p>
-      <h1 class="titulo-pagina">Historial de ventas</h1>
+      <h1 class="titulo-pagina">Historial de ventas<?= cajaBeta() ?></h1>
       <p class="subtitulo-pagina">Cada cobro con su comprobante. Tocá una venta para ver el detalle o reimprimir el ticket.</p>
     </div>
     <button type="button" class="cj-enlace" id="vtCsv"><span class="material-symbols-outlined" aria-hidden="true">download</span>Exportar CSV</button>

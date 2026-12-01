@@ -3,6 +3,7 @@ require_once __DIR__ . '/../includes/sesion.php';
 iniciarSesion();
 require_once '../includes/config.php';
 require_once '../includes/check_auth.php';
+require_once '../includes/caja_beta.php';
 requireRole('mozo', 'admin', 'superadmin');
 
 $pageTitle = 'Mis mesas';
@@ -21,7 +22,7 @@ require_once '../includes/header.php';
         <a href="<?= buildUrl('/dashboards/caja.php') ?>" class="enlace-volver"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Volver a la caja</a>
       <?php endif; ?>
       <p class="cj-eyebrow"><?= htmlspecialchars($_SESSION['usuario_logueado'] ?? '', ENT_QUOTES, 'UTF-8') ?> · salón</p>
-      <h1>Mesas</h1>
+      <h1>Mesas<?= cajaBeta() ?></h1>
     </div>
     <div style="text-align:right">
       <div class="cj-stat-label">Mis mesas abiertas</div>
