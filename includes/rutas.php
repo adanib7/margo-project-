@@ -6,6 +6,8 @@ function rutasPantallas(): array
         '/index.php' => '/',
         '/public/login.php' => '/ingresar',
         '/public/reservar.php' => '/reservar',
+        '/public/privacidad.php' => '/privacidad',
+        '/public/terminos.php' => '/terminos',
         '/dashboards/user.php' => '/panel',
         '/dashboards/admin.php' => '/admin',
         '/dashboards/superadmin.php' => '/superadmin',

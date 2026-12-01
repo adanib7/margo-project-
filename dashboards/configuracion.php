@@ -158,6 +158,54 @@ require_once '../includes/header.php';
       </div>
     </section>
 
+    <!-- ══════════ Datos legales ══════════ -->
+    <section class="cfg-bloque">
+      <div class="cfg-bloque-cab">
+        <div class="icono"><span class="material-symbols-outlined">gavel</span></div>
+        <div>
+          <h2 class="cfg-bloque-titulo">Datos legales</h2>
+          <p class="cfg-bloque-texto">Se usan en la <a href="<?= buildUrl('/public/privacidad.php') ?>" target="_blank" rel="noopener">Política de privacidad</a>
+            y los <a href="<?= buildUrl('/public/terminos.php') ?>" target="_blank" rel="noopener">Términos del servicio</a>.</p>
+        </div>
+      </div>
+
+      <div class="cfg-grid">
+        <div class="campo-grupo">
+          <label class="campo-etiqueta" for="legPais">País del local</label>
+          <div class="campo-input-wrapper">
+            <span class="campo-icono material-symbols-outlined">public</span>
+            <select class="campo-input campo-select" id="legPais">
+              <option value="uy" <?= cfg('legal.pais') === 'uy' ? 'selected' : '' ?>>Uruguay (Ley 18.331)</option>
+              <option value="es" <?= cfg('legal.pais') === 'es' ? 'selected' : '' ?>>España (RGPD)</option>
+            </select>
+          </div>
+          <span class="campo-ayuda">Define qué ley y qué autoridad de datos se citan en las páginas legales.</span>
+          <span class="campo-error" id="err_legal.pais"></span>
+        </div>
+
+        <div class="campo-grupo">
+          <label class="campo-etiqueta" for="legTitular">Titular <span class="campo-opcional">(opcional)</span></label>
+          <div class="campo-input-wrapper">
+            <span class="campo-icono material-symbols-outlined">badge</span>
+            <input class="campo-input" type="text" id="legTitular" maxlength="150" placeholder="Razón social o nombre del dueño"
+                   value="<?= htmlspecialchars((string) cfg('legal.titular'), ENT_QUOTES) ?>">
+          </div>
+          <span class="campo-ayuda">Quien responde por los datos de los clientes. Vacío: se usa el nombre del local.</span>
+          <span class="campo-error" id="err_legal.titular"></span>
+        </div>
+
+        <div class="campo-grupo">
+          <label class="campo-etiqueta" for="legDocumento">RUT / NIF <span class="campo-opcional">(opcional)</span></label>
+          <div class="campo-input-wrapper">
+            <span class="campo-icono material-symbols-outlined">fingerprint</span>
+            <input class="campo-input" type="text" id="legDocumento" maxlength="20"
+                   value="<?= htmlspecialchars((string) cfg('legal.documento'), ENT_QUOTES) ?>">
+          </div>
+          <span class="campo-error" id="err_legal.documento"></span>
+        </div>
+      </div>
+    </section>
+
     <!-- ══════════ Horarios de servicio ══════════ -->
     <section class="cfg-bloque">
       <div class="cfg-bloque-cab">

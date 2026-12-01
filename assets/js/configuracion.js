@@ -131,6 +131,10 @@
       'local.email':     $('locEmail').value.trim(),
       'local.sitio_url': $('locSitio').value.trim(),
 
+      'legal.pais':      $('legPais').value,
+      'legal.titular':   $('legTitular').value.trim(),
+      'legal.documento': $('legDocumento').value.trim(),
+
       'horario.almuerzo_activo': $('almuerzoActivo').checked,
       'horario.almuerzo_inicio': $('almuerzoInicio').value,
       'horario.almuerzo_fin':    $('almuerzoFin').value,

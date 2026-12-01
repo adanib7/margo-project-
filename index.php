@@ -474,7 +474,7 @@ footer .bottom a{color:rgba(245,239,224,.7)}
     </div>
     <div class="bottom">
       <span>© <?= date('Y') ?> <?= $h($LOC_NOMBRE) ?> · <?= $h($LOC_CIUPRO) ?></span>
-      <span><a href="#top" data-i18n="foot_top">Volver arriba</a></span>
+      <span><a href="<?= buildUrl('/public/privacidad.php') ?>">Privacidad</a> · <a href="<?= buildUrl('/public/terminos.php') ?>">Términos</a> · <a href="#top" data-i18n="foot_top">Volver arriba</a></span>
     </div>
   </div>
 </footer>

@@ -13,6 +13,8 @@ RedirectMatch 404 (?i)/includes/(db_config|mail_config)(\.example)?\.php$
 RewriteEngine On
 RewriteRule ^ingresar/?$ public/login.php [L]
 RewriteRule ^reservar/?$ public/reservar.php [L]
+RewriteRule ^privacidad/?$ public/privacidad.php [L]
+RewriteRule ^terminos/?$ public/terminos.php [L]
 RewriteRule ^panel/?$ dashboards/user.php [L]
 RewriteRule ^admin/?$ dashboards/admin.php [L]
 RewriteRule ^superadmin/?$ dashboards/superadmin.php [L]

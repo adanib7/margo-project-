@@ -52,6 +52,14 @@ function cfgDefaults(): array
         'reservas.max_activas_usuario'  => '3',
         'reservas.max_por_dia_usuario'  => '1',
 
+        // ── Datos legales (Política de privacidad y Términos) ──
+        // País cuya ley se aplica: 'es' (RGPD, España) o 'uy' (Ley 18.331, Uruguay).
+        'legal.pais'      => 'es',
+        // Persona o empresa responsable de los datos. Vacío: se usa el nombre del local.
+        'legal.titular'   => '',
+        // NIF/CIF (España) o RUT (Uruguay). Opcional.
+        'legal.documento' => '',
+
         // ── Caja y facturación (Uruguay) ──
         'facturacion.razon_social'     => '',
         'facturacion.rut'              => '',

@@ -162,6 +162,26 @@ foreach ($reglas as $clave => [$min, $max, $msg]) {
 
 $pares['reservas.auto_confirmar'] = !empty($body['reservas.auto_confirmar']) ? '1' : '0';
 
+/* ── Datos legales ── */
+$pais = (string) ($body['legal.pais'] ?? 'es');
+if (!in_array($pais, ['es', 'uy'], true)) {
+    $errores['legal.pais'] = 'Elegí un país.';
+} else {
+    $pares['legal.pais'] = $pais;
+}
+$titular = trim((string) ($body['legal.titular'] ?? ''));
+if (mb_strlen($titular) > 150) {
+    $errores['legal.titular'] = 'Máximo 150 caracteres.';
+} else {
+    $pares['legal.titular'] = $titular;
+}
+$documento = trim((string) ($body['legal.documento'] ?? ''));
+if (mb_strlen($documento) > 20) {
+    $errores['legal.documento'] = 'Máximo 20 caracteres.';
+} else {
+    $pares['legal.documento'] = $documento;
+}
+
 if ($errores) {
     http_response_code(422);
     echo json_encode(['ok' => false, 'errores' => $errores]);

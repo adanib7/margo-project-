@@ -163,6 +163,8 @@ $h = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 
           <p class="login-ayuda">Te enviaremos un código para verificar el correo antes de habilitar tu cuenta.</p>
           <button type="submit" class="login-boton">Recibir código</button>
+          <p class="login-ayuda login-legal">Al crear la cuenta aceptás los <a href="<?= buildUrl('/public/terminos.php') ?>" target="_blank" rel="noopener">Términos del servicio</a>
+            y la <a href="<?= buildUrl('/public/privacidad.php') ?>" target="_blank" rel="noopener">Política de privacidad</a>.</p>
           <p class="login-alternativa">¿Ya tenés cuenta? <a href="?modo=login" data-modo="login">Iniciá sesión</a></p>
           <?php if ($registroEmail !== ''): ?>
             <p class="login-alternativa"><a href="?modo=verificar" data-modo="verificar">Ya tengo un código pendiente</a></p>

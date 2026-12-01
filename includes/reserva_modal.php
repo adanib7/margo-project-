@@ -165,6 +165,8 @@ $reservaInvitado = !empty($reservaInvitado);
           <div class="resumen-fila"><span>Personas</span><strong id="resumenPersonas">—</strong></div>
           <div class="resumen-fila"><span>Teléfono</span><strong id="resumenTelefono">—</strong></div>
         </div>
+        <p class="campo-ayuda reserva-legal">Al confirmar aceptás los <a href="<?= buildUrl('/public/terminos.php') ?>" target="_blank" rel="noopener">Términos del servicio</a>
+          y la <a href="<?= buildUrl('/public/privacidad.php') ?>" target="_blank" rel="noopener">Política de privacidad</a>.</p>
       </div>
 
       <div class="modal-acciones modal-acciones-pasos">
