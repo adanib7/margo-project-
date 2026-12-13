@@ -13,11 +13,25 @@
       return;
     }
     pintar();
+    pintarWeb(datos.web_activa);
     const a = datos.ajustes;
     $('ajRazon').value = a.razon_social;
     $('ajRut').value = a.rut;
     $('ajPropina').value = a.propina_sugerida;
     $('ajFondo').value = a.fondo_sugerido;
+  }
+
+  // Bloque "Carta en la página principal": interruptor y resumen.
+  function pintarWeb(activa) {
+    const visibles = datos.productos.filter(p => p.activo && p.en_web).length;
+    $('ctWebActiva').checked = activa;
+    $('ctWebActiva').disabled = false;
+    $('ctWebEstado').textContent = activa ? 'Visible' : 'Oculta';
+    $('ctWebVer').hidden = !activa;
+    document.querySelector('.ct-web').classList.toggle('encendida', activa);
+    $('ctWebResumen').textContent = activa
+      ? `Los clientes ven ${visibles} ${visibles === 1 ? 'producto' : 'productos'} con nombre, descripción y precio. Los pausados y los ocultos no aparecen.`
+      : 'Encendela para que los clientes vean la carta en la página principal. El IVA y a dónde va el pedido no se muestran.';
   }
 
   function pintar() {
@@ -29,13 +43,15 @@
     }
     $('ctTabla').innerHTML = `<table class="gu-tabla ct-tabla"><thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>IVA</th><th>Va a</th><th class="col-acciones"><span class="sr-only">Acciones</span></th></tr></thead><tbody>
       ${lista.map(p => `<tr class="${p.activo ? '' : 'ct-pausado'}">
-        <td><span class="gu-nombre">${e(p.nombre)}</span>${p.activo ? '' : ' <span class="badge-rol badge-usuario">Pausado</span>'}</td>
+        <td><span class="gu-nombre">${e(p.nombre)}</span>${p.activo ? '' : ' <span class="badge-rol badge-usuario">Pausado</span>'}${p.en_web ? '' : '<span class="ct-oculto-web" title="No aparece en la carta de la página principal"><span class="material-symbols-outlined" aria-hidden="true">visibility_off</span>Oculto en la web</span>'}
+          ${p.descripcion ? `<span class="ct-desc" title="${e(p.descripcion)}">${e(p.descripcion)}</span>` : ''}</td>
         <td>${e(datos.categorias[p.categoria] || p.categoria)}</td>
         <td class="cj-mono">${plata(p.precio)}</td>
         <td>${e(datos.iva[p.iva] || p.iva)}</td>
         <td>${e(datos.destinos[p.destino] || p.destino)}</td>
         <td><div class="gu-acciones">
           <button type="button" class="btn-tabla" data-editar="${p.id}" aria-label="Editar ${e(p.nombre)}"><span class="material-symbols-outlined">edit</span></button>
+          <button type="button" class="btn-tabla" data-web="${p.id}" aria-label="${p.en_web ? 'Ocultar de la web' : 'Mostrar en la web'}: ${e(p.nombre)}" title="${p.en_web ? 'Ocultar de la carta web' : 'Mostrar en la carta web'}"><span class="material-symbols-outlined">${p.en_web ? 'visibility' : 'visibility_off'}</span></button>
           <button type="button" class="btn-tabla" data-pausar="${p.id}" aria-label="${p.activo ? 'Pausar' : 'Activar'} ${e(p.nombre)}" title="${p.activo ? 'Pausar (no se puede pedir)' : 'Volver a ofrecer'}"><span class="material-symbols-outlined">${p.activo ? 'pause_circle' : 'play_circle'}</span></button>
         </div></td></tr>`).join('')}
       </tbody></table>`;
@@ -50,8 +66,11 @@
     $('prIva').value = p?.iva || 'basica';
     $('prDestino').value = p?.destino || 'cocina';
     $('prActivo').checked = p ? p.activo : true;
+    $('prEnWeb').checked = p ? p.en_web : true;
+    $('prDescripcion').value = p?.descripcion || '';
+    $('prDescContador').textContent = $('prDescripcion').value.length;
     $('btnEliminarProducto').hidden = !p;
-    ['prErrorNombre', 'prErrorPrecio'].forEach(id => { $(id).textContent = ''; });
+    ['prErrorNombre', 'prErrorPrecio', 'prErrorDescripcion'].forEach(id => { $(id).textContent = ''; });
     abrirModal('modalProducto');
   }
 
@@ -64,6 +83,7 @@
       const errores = err.datos?.errores || {};
       $('prErrorNombre').textContent = errores.nombre || '';
       $('prErrorPrecio').textContent = errores.precio || '';
+      $('prErrorDescripcion').textContent = errores.descripcion || '';
       mostrarToast(err.message, 'error');
       return false;
     }
@@ -75,6 +95,7 @@
     const ok = await guardar({
       id: Number($('prId').value) || 0, nombre: $('prNombre').value, categoria: $('prCategoria').value,
       precio: $('prPrecio').value, iva: $('prIva').value, destino: $('prDestino').value, activo: $('prActivo').checked,
+      descripcion: $('prDescripcion').value, en_web: $('prEnWeb').checked,
     });
     if (ok) { cerrarModal('modalProducto'); cargar(); }
   });
@@ -92,10 +113,11 @@
   $('ctTabla').addEventListener('click', async ev => {
     const b = ev.target.closest('button');
     if (!b) return;
-    const p = datos.productos.find(x => x.id === Number(b.dataset.editar || b.dataset.pausar));
+    const p = datos.productos.find(x => x.id === Number(b.dataset.editar || b.dataset.pausar || b.dataset.web));
     if (!p) return;
     if (b.dataset.editar) return abrirProducto(p);
-    if (await guardar({ ...p, activo: !p.activo })) cargar();
+    const cambio = b.dataset.web ? { en_web: !p.en_web } : { activo: !p.activo };
+    if (await guardar({ ...p, ...cambio })) cargar();
   });
 
   $('ctFiltros').addEventListener('click', ev => {
@@ -106,6 +128,21 @@
     pintar();
   });
   $('ctBuscar').addEventListener('input', ev => { busqueda = ev.target.value; if (datos) pintar(); });
+
+  $('prDescripcion').addEventListener('input', ev => { $('prDescContador').textContent = ev.target.value.length; });
+
+  $('ctWebActiva').addEventListener('change', async ev => {
+    const activa = ev.target.checked;
+    ev.target.disabled = true;
+    try {
+      const r = await api('/api/carta.php', { accion: 'web', activa });
+      datos.web_activa = r.activa;
+      mostrarToast(r.mensaje, 'exito');
+    } catch (err) {
+      mostrarToast(err.message, 'error');
+    }
+    pintarWeb(datos.web_activa);
+  });
 
   $('ajRut').addEventListener('input', ev => { ev.target.value = ev.target.value.replace(/\D/g, ''); });
   $('formAjustes').addEventListener('submit', async ev => {

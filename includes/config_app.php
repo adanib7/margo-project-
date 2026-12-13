@@ -65,6 +65,10 @@ function cfgDefaults(): array
         'facturacion.rut'              => '',
         'facturacion.propina_sugerida' => '10',
         'facturacion.fondo_sugerido'   => '3000',
+
+        // ── Carta pública en la portada ──
+        // Apagada hasta que el admin la habilite desde Carta y precios.
+        'carta.web_activa' => '0',
     ];
 }
 

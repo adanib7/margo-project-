@@ -8,6 +8,9 @@ $LOC_CALLE  = (string) cfg('local.direccion');
 $LOC_LOCAL  = trim(cfg('local.cp') . ' ' . cfg('local.ciudad') . (cfg('local.provincia') !== '' ? ', ' . cfg('local.provincia') : ''));
 $LOC_CIUPRO = trim(cfg('local.ciudad') . (cfg('local.provincia') !== '' ? ', ' . cfg('local.provincia') : ''));
 $h = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+// Carta pública: se administra y se habilita desde el panel (Carta y precios).
+require_once __DIR__ . '/includes/facturacion_db.php';
+$CARTA = cartaPublica($conn);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -108,8 +111,9 @@ header.solid .menu-toggle span{background:var(--gris-800)}
 .mobile-menu.open .mobile-nav a:nth-child(2){transition-delay:.08s}
 .mobile-menu.open .mobile-nav a:nth-child(3){transition-delay:.12s}
 .mobile-menu.open .mobile-nav a:nth-child(4){transition-delay:.16s}
+.mobile-menu.open .mobile-nav a:nth-child(5){transition-delay:.2s}
 .mlang-block{border-bottom:1px solid var(--gris-100);opacity:0;transform:translateX(-14px);transition:opacity var(--dur-base) var(--ease-out),transform var(--dur-base) var(--ease-out)}
-.mobile-menu.open .mlang-block{opacity:1;transform:translateX(0);transition-delay:.2s}
+.mobile-menu.open .mlang-block{opacity:1;transform:translateX(0);transition-delay:.24s}
 .mlang-toggle{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:none;padding:15px 4px;font-family:var(--font-display);font-weight:600;font-size:15px;color:var(--gris-800);cursor:pointer}
 .mlang-toggle i[data-lucide="globe"]{width:18px;height:18px;color:var(--verde-700)}
 .mlang-current{margin-left:auto;font-size:12px;letter-spacing:.06em;color:var(--fg-muted)}
@@ -156,6 +160,37 @@ header.solid .menu-toggle span{background:var(--gris-800)}
 .dish h3{font-family:var(--font-display);font-weight:600;font-size:21px;color:var(--verde-800);margin-bottom:8px}
 .dish p{font-size:15px;line-height:1.6;color:var(--fg-muted)}
 .dish .tag{font-family:var(--font-display);font-weight:600;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dorado-600);display:block;margin-bottom:6px}
+/* ---- carta ---- */
+.carta{background:var(--verde-900);color:var(--crema-100)}
+.carta .sec-head{margin-bottom:40px}
+.carta-eyebrow{display:inline-block;font-family:var(--font-display);font-weight:600;font-size:12px;letter-spacing:var(--ls-eyebrow);text-transform:uppercase;color:var(--dorado-300)}
+.carta .sec-head h2{color:var(--crema-50);text-wrap:balance}
+.carta .sec-head p{color:rgba(245,239,224,.68)}
+.carta-tabs-wrap{display:flex;justify-content:center;margin-bottom:48px}
+.carta-tabs.desborda{-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent)}
+.carta-tabs{position:relative;display:inline-flex;gap:2px;padding:4px;max-width:100%;border:1px solid rgba(245,239,224,.14);border-radius:var(--radius-pill);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.carta-tabs::-webkit-scrollbar{display:none}
+.carta-tabs[hidden]{display:none}
+/* La capa repite las etiquetas en oscuro sobre fondo dorado y se recorta a la pestaña elegida. */
+.carta-tabs-capa{position:absolute;z-index:2;top:0;left:0;display:flex;gap:2px;padding:4px;background:var(--dorado-500);pointer-events:none;clip-path:inset(4px 100% 4px 0 round var(--radius-pill))}
+.carta-tabs-capa .carta-tab{color:var(--verde-900)}
+.carta-tab{position:relative;z-index:1;flex-shrink:0;height:40px;padding:0 18px;border:0;border-radius:var(--radius-pill);background:transparent;font-family:var(--font-display);font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:rgba(245,239,224,.72);cursor:pointer;white-space:nowrap;transition:color var(--dur-base) var(--ease-out)}
+.carta-tab:focus-visible{outline:2px solid var(--dorado-300);outline-offset:2px}
+@media(hover:hover){.carta-tab:not([aria-selected="true"]):hover{color:#fff}}
+.carta-paneles{max-width:960px;margin-inline:auto}
+.carta-panel:focus-visible{outline:2px solid var(--dorado-300);outline-offset:8px;border-radius:var(--radius-sm)}
+.carta-panel+.carta-panel{margin-top:48px}
+.carta-cat{font-family:var(--font-display);font-weight:600;font-size:13px;letter-spacing:var(--ls-eyebrow);text-transform:uppercase;color:var(--dorado-300);padding-bottom:12px;border-bottom:1px solid rgba(245,239,224,.14)}
+.carta--tabs .carta-cat{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.carta--tabs .carta-panel+.carta-panel{margin-top:0}
+.carta-lista{list-style:none;display:grid;grid-template-columns:1fr 1fr;column-gap:64px}
+.carta-item{padding:18px 0;border-bottom:1px solid rgba(245,239,224,.08)}
+.carta-linea{display:flex;align-items:baseline;gap:12px}
+.carta-nombre{font-family:var(--font-display);font-weight:600;font-size:17px;line-height:1.35;color:var(--crema-50);min-width:0}
+.carta-guia{flex:1;min-width:24px;border-bottom:1px dotted rgba(245,239,224,.28)}
+.carta-precio{font-family:var(--font-display);font-weight:600;font-size:16px;color:var(--dorado-300);font-variant-numeric:tabular-nums;white-space:nowrap}
+.carta-desc{margin-top:6px;font-size:14px;line-height:1.55;color:rgba(245,239,224,.62);max-width:44ch;overflow-wrap:anywhere}
+.carta-nota{max-width:960px;margin:40px auto 0;text-align:center;font-size:13px;line-height:1.5;color:rgba(245,239,224,.5)}
 
 /* ---- galeria ---- */
 .gallery{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:200px;gap:16px}
@@ -228,6 +263,8 @@ footer .bottom a{color:rgba(245,239,224,.7)}
   .hero-cta{justify-content:center}
   .hero-cta .btn{width:min(100%, 320px)}
   .dishes{grid-template-columns:1fr;max-width:440px;margin-inline:auto}
+  .carta-lista{grid-template-columns:1fr}
+  .carta-tabs-wrap{margin-bottom:32px}
   .gallery{grid-template-columns:repeat(2,1fr)}
   .split,.menu-grid,.info-grid,.contact .split{grid-template-columns:1fr;gap:40px}
   .split .ph{height:340px;order:-1}
@@ -247,6 +284,8 @@ footer .bottom a{color:rgba(245,239,224,.7)}
   .sec-head h2{font-size:clamp(26px,8vw,34px)}
   .stats{flex-wrap:wrap;gap:28px}
   .gallery{grid-template-columns:1fr 1fr;grid-auto-rows:150px}
+  .carta-tabs-wrap{justify-content:flex-start}
+  .carta-nombre{font-size:16px}
   .contact .form-card{padding:28px 20px}
   .form-card .btn{width:100%}
 }
@@ -261,6 +300,7 @@ footer .bottom a{color:rgba(245,239,224,.7)}
     </a>
     <nav class="main">
       <a href="#cocina" data-i18n="nav_cocina">La cocina</a>
+      <?php if ($CARTA): ?><a href="#carta" data-i18n="nav_carta">La carta</a><?php endif; ?>
       <a href="#galeria" data-i18n="nav_galeria">Galería</a>
       <a href="#historia" data-i18n="nav_historia">Historia</a>
       <a href="#contacto" data-i18n="nav_contacto">Contacto</a>
@@ -285,6 +325,7 @@ footer .bottom a{color:rgba(245,239,224,.7)}
   <div class="wrap">
     <nav class="mobile-nav">
       <a href="#cocina" data-i18n="nav_cocina">La cocina</a>
+      <?php if ($CARTA): ?><a href="#carta" data-i18n="nav_carta">La carta</a><?php endif; ?>
       <a href="#galeria" data-i18n="nav_galeria">Galería</a>
       <a href="#historia" data-i18n="nav_historia">Historia</a>
       <a href="#contacto" data-i18n="nav_contacto">Contacto</a>
@@ -353,6 +394,48 @@ footer .bottom a{color:rgba(245,239,224,.7)}
     </div>
   </div>
 </section>
+
+<?php if ($CARTA): ?>
+<!-- CARTA (se habilita desde el panel: Carta y precios) -->
+<section class="sec carta" id="carta" aria-labelledby="cartaTitulo">
+  <div class="wrap">
+    <div class="sec-head center">
+      <span class="carta-eyebrow" data-i18n="carta_eyebrow">La carta</span>
+      <h2 id="cartaTitulo" data-i18n="carta_title">Lo que sale de nuestra cocina</h2>
+      <p data-i18n="carta_sub">Recetas de casa con producto de la comarca. Pregunta por los platos fuera de carta.</p>
+    </div>
+    <?php if (count($CARTA) > 1): ?>
+    <div class="carta-tabs-wrap">
+      <div class="carta-tabs" role="tablist" aria-label="Categorías de la carta" data-carta-tabs hidden>
+        <?php foreach ($CARTA as $grupo): ?>
+          <button type="button" role="tab" class="carta-tab" id="carta-tab-<?= $h($grupo['clave']) ?>" aria-controls="carta-<?= $h($grupo['clave']) ?>" data-i18n="cat_<?= $h($grupo['clave']) ?>"><?= $h($grupo['nombre']) ?></button>
+        <?php endforeach; ?>
+      </div>
+    </div>
+    <?php endif; ?>
+    <div class="carta-paneles">
+      <?php foreach ($CARTA as $grupo): ?>
+      <div class="carta-panel" id="carta-<?= $h($grupo['clave']) ?>">
+        <h3 class="carta-cat" data-i18n="cat_<?= $h($grupo['clave']) ?>"><?= $h($grupo['nombre']) ?></h3>
+        <ul class="carta-lista">
+          <?php foreach ($grupo['productos'] as $plato): ?>
+          <li class="carta-item">
+            <div class="carta-linea">
+              <span class="carta-nombre"><?= $h($plato['nombre']) ?></span>
+              <span class="carta-guia" aria-hidden="true"></span>
+              <span class="carta-precio"><?= $h(cartaPrecio($plato['precio'])) ?></span>
+            </div>
+            <?php if ($plato['descripcion'] !== ''): ?><p class="carta-desc"><?= $h($plato['descripcion']) ?></p><?php endif; ?>
+          </li>
+          <?php endforeach; ?>
+        </ul>
+      </div>
+      <?php endforeach; ?>
+    </div>
+    <p class="carta-nota" data-i18n="carta_nota">Precios con IVA incluido. Si tienes alguna alergia o intolerancia, avísanos al pedir.</p>
+  </div>
+</section>
+<?php endif; ?>
 
 <!-- GALERIA -->
 <section class="sec" id="galeria" style="background:var(--crema-100)">
@@ -467,6 +550,7 @@ footer .bottom a{color:rgba(245,239,224,.7)}
         <h4 data-i18n="foot_explora">Explora</h4>
         <ul>
           <li><a href="#cocina" data-i18n="nav_cocina">La cocina</a></li>
+          <?php if ($CARTA): ?><li><a href="#carta" data-i18n="nav_carta">La carta</a></li><?php endif; ?>
           <li><a href="#historia" data-i18n="nav_historia">Historia</a></li>
           <li><a href="<?= buildUrl('/public/login.php') ?>" data-i18n="cta_reservar">Reservar</a></li>
         </ul>
@@ -483,5 +567,9 @@ footer .bottom a{color:rgba(245,239,224,.7)}
   const LOC_CALLE = <?= json_encode($LOC_CALLE, JSON_UNESCAPED_UNICODE) ?>;
 </script>
 <script src="<?= jsUrl('landing.js') ?>"></script>
+<?php if ($CARTA): ?>
+<script src="<?= jsUrl('motion.min.js') ?>"></script>
+<script src="<?= jsUrl('carta_portada.js') ?>"></script>
+<?php endif; ?>
 </body>
 </html>

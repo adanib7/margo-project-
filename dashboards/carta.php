@@ -28,6 +28,23 @@ require_once '../includes/header.php';
     <button type="button" class="boton-accion" id="btnNuevoProducto"><span class="material-symbols-outlined" aria-hidden="true">add</span>Nuevo producto</button>
   </header>
 
+  <section class="cj-panel ct-web" aria-labelledby="ctWebTit">
+    <span class="ct-web-icono material-symbols-outlined" aria-hidden="true">menu_book</span>
+    <div class="ct-web-texto">
+      <h2 class="cj-panel-titulo" id="ctWebTit">Carta en la página principal</h2>
+      <p id="ctWebResumen">Los clientes ven nombre, descripción y precio de los productos visibles. El IVA y a dónde va el pedido no se muestran.</p>
+    </div>
+    <div class="ct-web-acciones">
+      <a class="cj-enlace" id="ctWebVer" href="<?= buildUrl('/index.php#carta') ?>" target="_blank" rel="noopener" hidden>
+        <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>Ver en la web</a>
+      <label class="ct-switch">
+        <input type="checkbox" role="switch" id="ctWebActiva" disabled aria-describedby="ctWebResumen">
+        <span class="ct-switch-pista" aria-hidden="true"></span>
+        <span class="ct-switch-texto" id="ctWebEstado">Cargando…</span>
+      </label>
+    </div>
+  </section>
+
   <div class="gu-barra">
     <div class="campo-input-wrapper gu-busqueda">
       <span class="campo-icono material-symbols-outlined">search</span>
@@ -98,6 +115,12 @@ require_once '../includes/header.php';
           <input class="campo-input" type="text" id="prNombre" maxlength="120" required></div>
         <span class="campo-error" id="prErrorNombre"></span>
       </div>
+      <div class="campo-grupo">
+        <label class="campo-etiqueta" for="prDescripcion">Descripción para la carta <span class="ct-opcional">(opcional)</span></label>
+        <textarea class="campo-textarea" id="prDescripcion" maxlength="255" rows="2" placeholder="Ej. Ternera asturiana rellena de jamón y queso. Para compartir."></textarea>
+        <span class="campo-ayuda"><span id="prDescContador">0</span>/255 · Se ve debajo del nombre en la página principal.</span>
+        <span class="campo-error" id="prErrorDescripcion"></span>
+      </div>
       <div class="inv-form-fila">
         <div class="campo-grupo">
           <label class="campo-etiqueta" for="prCategoria">Categoría</label>
@@ -130,7 +153,10 @@ require_once '../includes/header.php';
             </select></div>
         </div>
       </div>
-      <label class="res-check"><input type="checkbox" id="prActivo" checked><span>Disponible para pedir</span></label>
+      <div class="ct-checks">
+        <label class="res-check"><input type="checkbox" id="prActivo" checked><span>Disponible para pedir</span></label>
+        <label class="res-check"><input type="checkbox" id="prEnWeb" checked><span>Mostrar en la carta de la web</span></label>
+      </div>
       <div class="modal-acciones">
         <button type="button" class="boton-peligro" id="btnEliminarProducto" style="margin-right:auto" hidden><span class="material-symbols-outlined">delete</span>Eliminar</button>
         <button type="button" class="boton-secundario" data-cerrar="modalProducto">Cancelar</button>

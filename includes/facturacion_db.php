@@ -68,9 +68,18 @@ function ensureFacturacionTables(mysqli $conn): void
         iva VARCHAR(10) NOT NULL DEFAULT 'basica',
         destino VARCHAR(10) NOT NULL DEFAULT 'cocina',
         activo TINYINT(1) NOT NULL DEFAULT 1,
+        descripcion VARCHAR(255) NOT NULL DEFAULT '',
+        en_web TINYINT(1) NOT NULL DEFAULT 1,
         creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) $motor");
+    // Carta pública en la portada: descripción del plato y si se muestra en la web.
+    foreach (['descripcion' => "VARCHAR(255) NOT NULL DEFAULT '' AFTER activo", 'en_web' => 'TINYINT(1) NOT NULL DEFAULT 1 AFTER descripcion'] as $col => $definicion) {
+        $existe = $conn->query("SHOW COLUMNS FROM carta_productos LIKE '{$col}'");
+        if ($existe && $existe->num_rows === 0) {
+            $conn->query("ALTER TABLE carta_productos ADD COLUMN {$col} {$definicion}");
+        }
+    }
 
     $conn->query("CREATE TABLE IF NOT EXISTS turnos_caja (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -192,6 +201,43 @@ function ensureFacturacionTables(mysqli $conn): void
             ('Café', 'cafeteria', 140, 'basica', 'barra'),
             ('Cubierto', 'otros', 120, 'basica', 'cocina')");
     }
+}
+
+/* ═════════════════════════ Carta pública ═════════════════════════ */
+
+/**
+ * Carta que ve el cliente en la portada, agrupada por categoría en el orden de
+ * FAC_CATEGORIAS. Vacía si está deshabilitada en el panel o si las tablas
+ * todavía no existen: la portada nunca falla por esto.
+ */
+function cartaPublica(?mysqli $conn): array
+{
+    if (!($conn instanceof mysqli) || !cfgBool('carta.web_activa')) return [];
+    $anterior = (new mysqli_driver())->report_mode;
+    mysqli_report(MYSQLI_REPORT_OFF);
+    $res = $conn->query("SELECT id, nombre, categoria, precio, descripcion FROM carta_productos
+        WHERE activo = 1 AND en_web = 1
+        ORDER BY FIELD(categoria, '" . implode("','", array_keys(FAC_CATEGORIAS)) . "'), nombre");
+    mysqli_report($anterior);
+    if (!$res) return [];
+    $grupos = [];
+    while ($r = $res->fetch_assoc()) {
+        $cat = isset(FAC_CATEGORIAS[$r['categoria']]) ? $r['categoria'] : 'otros';
+        $grupos[$cat] ??= ['clave' => $cat, 'nombre' => FAC_CATEGORIAS[$cat], 'productos' => []];
+        $grupos[$cat]['productos'][] = [
+            'nombre' => $r['nombre'],
+            'descripcion' => (string) $r['descripcion'],
+            'precio' => (float) $r['precio'],
+        ];
+    }
+    return array_values($grupos);
+}
+
+/** Precio para la carta pública: "$ 1.450" o "$ 1.450,50". */
+function cartaPrecio(float $precio): string
+{
+    $decimales = abs($precio - round($precio)) < 0.005 ? 0 : 2;
+    return '$ ' . number_format($precio, $decimales, ',', '.');
 }
 
 /* ═════════════════════════ Respuestas JSON ═════════════════════════ */

@@ -2,9 +2,10 @@
 /**
  * Carta (productos que se venden) y datos fiscales del local.
  *   GET                       → productos activos (mozo y caja); ?todos=1 incluye pausados (caja)
- *   POST {accion:"guardar", id?, nombre, categoria, precio, iva, destino, activo}
+ *   POST {accion:"guardar", id?, nombre, categoria, precio, iva, destino, activo, descripcion, en_web}
  *   POST {accion:"eliminar", id}   → si ya se vendió, se pausa en lugar de borrarse
  *   POST {accion:"ajustes", razon_social, rut, propina_sugerida, fondo_sugerido}
+ *   POST {accion:"web", activa}    → muestra u oculta la carta en la portada
  */
 require_once __DIR__ . '/../includes/sesion.php';
 iniciarSesion();
@@ -18,7 +19,7 @@ $esCaja = in_array($_SESSION['rol'], FAC_ROLES_CAJA, true);
 facEjecutar($conn, function () use ($conn, $esCaja) {
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $todos = $esCaja && ($_GET['todos'] ?? '') === '1';
-        $sql = "SELECT id, nombre, categoria, precio, iva, destino, activo FROM carta_productos"
+        $sql = "SELECT id, nombre, categoria, precio, iva, destino, activo, descripcion, en_web FROM carta_productos"
             . ($todos ? '' : ' WHERE activo = 1') . " ORDER BY FIELD(categoria, '" . implode("','", array_keys(FAC_CATEGORIAS)) . "'), nombre";
         $res = $conn->query($sql);
         $productos = [];
@@ -26,6 +27,7 @@ facEjecutar($conn, function () use ($conn, $esCaja) {
             $productos[] = [
                 'id' => (int) $r['id'], 'nombre' => $r['nombre'], 'categoria' => $r['categoria'],
                 'precio' => (float) $r['precio'], 'iva' => $r['iva'], 'destino' => $r['destino'], 'activo' => (bool) $r['activo'],
+                'descripcion' => (string) $r['descripcion'], 'en_web' => (bool) $r['en_web'],
             ];
         }
         $respuesta = ['ok' => true, 'productos' => $productos, 'categorias' => FAC_CATEGORIAS, 'iva' => array_map(fn($t) => $t['label'], FAC_IVA), 'destinos' => FAC_DESTINOS];
@@ -36,6 +38,7 @@ facEjecutar($conn, function () use ($conn, $esCaja) {
                 'propina_sugerida' => cfg('facturacion.propina_sugerida'),
                 'fondo_sugerido' => cfg('facturacion.fondo_sugerido'),
             ];
+            $respuesta['web_activa'] = cfgBool('carta.web_activa');
         }
         facJson($respuesta);
     }
@@ -54,9 +57,12 @@ facEjecutar($conn, function () use ($conn, $esCaja) {
         $destino = (string) ($body['destino'] ?? 'cocina');
         $precio = $body['precio'] ?? null;
         $activo = !empty($body['activo']) ? 1 : 0;
+        $descripcion = trim(preg_replace('/\s+/u', ' ', (string) ($body['descripcion'] ?? '')));
+        $enWeb = !array_key_exists('en_web', $body) || !empty($body['en_web']) ? 1 : 0;
         $errores = [];
         if ($nombre === '') $errores['nombre'] = 'El nombre es obligatorio.';
         elseif (mb_strlen($nombre) > 120) $errores['nombre'] = 'Máximo 120 caracteres.';
+        if (mb_strlen($descripcion) > 255) $errores['descripcion'] = 'Máximo 255 caracteres.';
         if (!isset(FAC_CATEGORIAS[$categoria])) $errores['categoria'] = 'Elegí una categoría.';
         if (!isset(FAC_IVA[$iva])) $errores['iva'] = 'Elegí la tasa de IVA.';
         if (!isset(FAC_DESTINOS[$destino])) $errores['destino'] = 'Elegí a dónde va el pedido.';
@@ -64,11 +70,11 @@ facEjecutar($conn, function () use ($conn, $esCaja) {
         if ($errores) facJson(['ok' => false, 'mensaje' => 'Revisá los datos.', 'errores' => $errores], 422);
         $precio = round((float) $precio, 2);
         if ($id > 0) {
-            $stmt = $conn->prepare("UPDATE carta_productos SET nombre = ?, categoria = ?, precio = ?, iva = ?, destino = ?, activo = ? WHERE id = ?");
-            $stmt->bind_param('ssdssii', $nombre, $categoria, $precio, $iva, $destino, $activo, $id);
+            $stmt = $conn->prepare("UPDATE carta_productos SET nombre = ?, categoria = ?, precio = ?, iva = ?, destino = ?, activo = ?, descripcion = ?, en_web = ? WHERE id = ?");
+            $stmt->bind_param('ssdssisii', $nombre, $categoria, $precio, $iva, $destino, $activo, $descripcion, $enWeb, $id);
         } else {
-            $stmt = $conn->prepare("INSERT INTO carta_productos (nombre, categoria, precio, iva, destino, activo) VALUES (?, ?, ?, ?, ?, ?)");
-            $stmt->bind_param('ssdssi', $nombre, $categoria, $precio, $iva, $destino, $activo);
+            $stmt = $conn->prepare("INSERT INTO carta_productos (nombre, categoria, precio, iva, destino, activo, descripcion, en_web) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->bind_param('ssdssisi', $nombre, $categoria, $precio, $iva, $destino, $activo, $descripcion, $enWeb);
         }
         $stmt->execute();
         $stmt->close();
@@ -108,6 +114,16 @@ facEjecutar($conn, function () use ($conn, $esCaja) {
             'facturacion.fondo_sugerido' => (string) round($fondo, 2),
         ]);
         facJson(['ok' => $ok, 'mensaje' => $ok ? 'Datos de facturación guardados.' : 'No se pudieron guardar.'], $ok ? 200 : 500);
+    }
+
+    if ($accion === 'web') {
+        $activa = !empty($body['activa']);
+        [$ok] = cfgGuardar($conn, ['carta.web_activa' => $activa ? '1' : '0']);
+        facJson([
+            'ok' => $ok,
+            'activa' => $activa,
+            'mensaje' => !$ok ? 'No se pudo guardar.' : ($activa ? 'La carta ya se ve en la página principal.' : 'La carta quedó oculta en la página principal.'),
+        ], $ok ? 200 : 500);
     }
 
     facJson(['ok' => false, 'mensaje' => 'Acción desconocida.'], 400);
