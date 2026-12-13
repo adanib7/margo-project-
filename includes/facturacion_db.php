@@ -25,6 +25,8 @@ const FAC_IVA = [
     'exento' => ['label' => 'Exento',     'tasa' => 0.0],
 ];
 
+// Categorías iniciales de la carta. Después se administran desde el panel
+// (tabla carta_categorias); esta lista queda como respaldo si la tabla no existe.
 const FAC_CATEGORIAS = [
     'entradas' => 'Entradas',
     'principales' => 'Principales',
@@ -73,6 +75,22 @@ function ensureFacturacionTables(mysqli $conn): void
         creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) $motor");
+    $conn->query("CREATE TABLE IF NOT EXISTS carta_categorias (
+        clave VARCHAR(30) NOT NULL PRIMARY KEY,
+        nombre VARCHAR(40) NOT NULL,
+        orden INT NOT NULL DEFAULT 0
+    ) $motor");
+    $sinCategorias = $conn->query("SELECT 1 FROM carta_categorias LIMIT 1");
+    if ($sinCategorias && $sinCategorias->num_rows === 0) {
+        $stmt = $conn->prepare("INSERT IGNORE INTO carta_categorias (clave, nombre, orden) VALUES (?, ?, ?)");
+        $orden = 0;
+        foreach (FAC_CATEGORIAS as $clave => $nombre) {
+            $orden += 10;
+            $stmt->bind_param('ssi', $clave, $nombre, $orden);
+            $stmt->execute();
+        }
+        $stmt->close();
+    }
     // Carta pública en la portada: descripción del plato y si se muestra en la web.
     foreach (['descripcion' => "VARCHAR(255) NOT NULL DEFAULT '' AFTER activo", 'en_web' => 'TINYINT(1) NOT NULL DEFAULT 1 AFTER descripcion'] as $col => $definicion) {
         $existe = $conn->query("SHOW COLUMNS FROM carta_productos LIKE '{$col}'");
@@ -203,6 +221,46 @@ function ensureFacturacionTables(mysqli $conn): void
     }
 }
 
+/* ═════════════════════════ Categorías de la carta ═════════════════════════ */
+
+/** Categorías en el orden elegido en el panel: [clave => nombre]. */
+function cartaCategorias(?mysqli $conn): array
+{
+    if ($conn instanceof mysqli) {
+        $anterior = (new mysqli_driver())->report_mode;
+        mysqli_report(MYSQLI_REPORT_OFF);
+        $res = $conn->query("SELECT clave, nombre FROM carta_categorias ORDER BY orden, nombre");
+        mysqli_report($anterior);
+        if ($res && $res->num_rows > 0) {
+            $categorias = [];
+            while ($r = $res->fetch_assoc()) $categorias[$r['clave']] = $r['nombre'];
+            return $categorias;
+        }
+    }
+    return FAC_CATEGORIAS;
+}
+
+/** Ordena productos por el orden de sus categorías y luego por nombre. */
+function cartaOrdenarProductos(array $productos, array $categorias): array
+{
+    $posicion = array_flip(array_keys($categorias));
+    usort($productos, fn($a, $b) => [$posicion[$a['categoria']] ?? PHP_INT_MAX, mb_strtolower($a['nombre'])]
+        <=> [$posicion[$b['categoria']] ?? PHP_INT_MAX, mb_strtolower($b['nombre'])]);
+    return $productos;
+}
+
+/** Clave interna a partir del nombre: "Vinos y sidras" → "vinos_y_sidras". */
+function cartaClaveCategoria(string $nombre, array $existentes): string
+{
+    $base = strtr(mb_strtolower($nombre), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n', 'ç' => 'c', 'à' => 'a', 'è' => 'e', 'ò' => 'o']);
+    $base = trim(preg_replace('/[^a-z0-9]+/', '_', $base), '_');
+    $base = substr($base === '' || ctype_digit($base) ? 'cat_' . $base : $base, 0, 26);
+    $base = rtrim($base, '_');
+    $clave = $base;
+    for ($n = 2; isset($existentes[$clave]); $n++) $clave = $base . '_' . $n;
+    return $clave;
+}
+
 /* ═════════════════════════ Carta pública ═════════════════════════ */
 
 /**
@@ -215,15 +273,20 @@ function cartaPublica(?mysqli $conn): array
     if (!($conn instanceof mysqli) || !cfgBool('carta.web_activa')) return [];
     $anterior = (new mysqli_driver())->report_mode;
     mysqli_report(MYSQLI_REPORT_OFF);
-    $res = $conn->query("SELECT id, nombre, categoria, precio, descripcion FROM carta_productos
-        WHERE activo = 1 AND en_web = 1
-        ORDER BY FIELD(categoria, '" . implode("','", array_keys(FAC_CATEGORIAS)) . "'), nombre");
+    $res = $conn->query("SELECT id, nombre, categoria, precio, descripcion FROM carta_productos WHERE activo = 1 AND en_web = 1");
     mysqli_report($anterior);
     if (!$res) return [];
+    $categorias = cartaCategorias($conn);
     $grupos = [];
-    while ($r = $res->fetch_assoc()) {
-        $cat = isset(FAC_CATEGORIAS[$r['categoria']]) ? $r['categoria'] : 'otros';
-        $grupos[$cat] ??= ['clave' => $cat, 'nombre' => FAC_CATEGORIAS[$cat], 'productos' => []];
+    foreach (cartaOrdenarProductos($res->fetch_all(MYSQLI_ASSOC), $categorias) as $r) {
+        $cat = $r['categoria'];
+        $grupos[$cat] ??= [
+            'clave' => $cat,
+            'nombre' => $categorias[$cat] ?? ucfirst(str_replace('_', ' ', $cat)),
+            // Solo las categorías originales sin renombrar tienen traducción en la portada.
+            'traducible' => isset(FAC_CATEGORIAS[$cat]) && ($categorias[$cat] ?? '') === FAC_CATEGORIAS[$cat],
+            'productos' => [],
+        ];
         $grupos[$cat]['productos'][] = [
             'nombre' => $r['nombre'],
             'descripcion' => (string) $r['descripcion'],

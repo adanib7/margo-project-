@@ -6,6 +6,9 @@
  *   POST {accion:"eliminar", id}   → si ya se vendió, se pausa en lugar de borrarse
  *   POST {accion:"ajustes", razon_social, rut, propina_sugerida, fondo_sugerido}
  *   POST {accion:"web", activa}    → muestra u oculta la carta en la portada
+ *   POST {accion:"categoria_guardar", clave?, nombre}  → crea o renombra una categoría
+ *   POST {accion:"categoria_orden", claves:[…]}        → nuevo orden de las categorías
+ *   POST {accion:"categoria_eliminar", clave}          → solo si no tiene productos
  */
 require_once __DIR__ . '/../includes/sesion.php';
 iniciarSesion();
@@ -20,8 +23,9 @@ facEjecutar($conn, function () use ($conn, $esCaja) {
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $todos = $esCaja && ($_GET['todos'] ?? '') === '1';
         $sql = "SELECT id, nombre, categoria, precio, iva, destino, activo, descripcion, en_web FROM carta_productos"
-            . ($todos ? '' : ' WHERE activo = 1') . " ORDER BY FIELD(categoria, '" . implode("','", array_keys(FAC_CATEGORIAS)) . "'), nombre";
+            . ($todos ? '' : ' WHERE activo = 1');
         $res = $conn->query($sql);
+        $categorias = cartaCategorias($conn);
         $productos = [];
         while ($r = $res->fetch_assoc()) {
             $productos[] = [
@@ -30,7 +34,8 @@ facEjecutar($conn, function () use ($conn, $esCaja) {
                 'descripcion' => (string) $r['descripcion'], 'en_web' => (bool) $r['en_web'],
             ];
         }
-        $respuesta = ['ok' => true, 'productos' => $productos, 'categorias' => FAC_CATEGORIAS, 'iva' => array_map(fn($t) => $t['label'], FAC_IVA), 'destinos' => FAC_DESTINOS];
+        $productos = cartaOrdenarProductos($productos, $categorias);
+        $respuesta = ['ok' => true, 'productos' => $productos, 'categorias' => $categorias, 'iva' => array_map(fn($t) => $t['label'], FAC_IVA), 'destinos' => FAC_DESTINOS];
         if ($esCaja) {
             $respuesta['ajustes'] = [
                 'razon_social' => cfg('facturacion.razon_social'),
@@ -63,7 +68,7 @@ facEjecutar($conn, function () use ($conn, $esCaja) {
         if ($nombre === '') $errores['nombre'] = 'El nombre es obligatorio.';
         elseif (mb_strlen($nombre) > 120) $errores['nombre'] = 'Máximo 120 caracteres.';
         if (mb_strlen($descripcion) > 255) $errores['descripcion'] = 'Máximo 255 caracteres.';
-        if (!isset(FAC_CATEGORIAS[$categoria])) $errores['categoria'] = 'Elegí una categoría.';
+        if (!isset(cartaCategorias($conn)[$categoria])) $errores['categoria'] = 'Elegí una categoría.';
         if (!isset(FAC_IVA[$iva])) $errores['iva'] = 'Elegí la tasa de IVA.';
         if (!isset(FAC_DESTINOS[$destino])) $errores['destino'] = 'Elegí a dónde va el pedido.';
         if ($precio === null || $precio === '' || !is_numeric($precio) || (float) $precio < 0 || (float) $precio > 1000000) $errores['precio'] = 'Ingresá un precio válido.';
@@ -124,6 +129,71 @@ facEjecutar($conn, function () use ($conn, $esCaja) {
             'activa' => $activa,
             'mensaje' => !$ok ? 'No se pudo guardar.' : ($activa ? 'La carta ya se ve en la página principal.' : 'La carta quedó oculta en la página principal.'),
         ], $ok ? 200 : 500);
+    }
+
+    if ($accion === 'categoria_guardar') {
+        $clave = (string) ($body['clave'] ?? '');
+        $nombre = trim(preg_replace('/\s+/u', ' ', (string) ($body['nombre'] ?? '')));
+        $categorias = cartaCategorias($conn);
+        $error = null;
+        if ($nombre === '') $error = 'Escribí un nombre.';
+        elseif (mb_strlen($nombre) > 40) $error = 'Máximo 40 caracteres.';
+        elseif ($clave !== '' && !isset($categorias[$clave])) $error = 'La categoría ya no existe.';
+        else {
+            foreach ($categorias as $k => $n) {
+                if ($k !== $clave && mb_strtolower($n) === mb_strtolower($nombre)) { $error = 'Ya hay una categoría con ese nombre.'; break; }
+            }
+        }
+        if ($error) facJson(['ok' => false, 'mensaje' => $error, 'errores' => ['nombre' => $error]], 422);
+        if ($clave !== '') {
+            $stmt = $conn->prepare("UPDATE carta_categorias SET nombre = ? WHERE clave = ?");
+            $stmt->bind_param('ss', $nombre, $clave);
+            $mensaje = 'Categoría renombrada.';
+        } else {
+            $clave = cartaClaveCategoria($nombre, $categorias);
+            $stmt = $conn->prepare("INSERT INTO carta_categorias (clave, nombre, orden) SELECT ?, ?, COALESCE(MAX(orden), 0) + 10 FROM carta_categorias");
+            $stmt->bind_param('ss', $clave, $nombre);
+            $mensaje = 'Categoría agregada.';
+        }
+        $stmt->execute();
+        $stmt->close();
+        facJson(['ok' => true, 'mensaje' => $mensaje, 'clave' => $clave]);
+    }
+
+    if ($accion === 'categoria_orden') {
+        $claves = array_values(array_filter((array) ($body['claves'] ?? []), 'is_string'));
+        $categorias = cartaCategorias($conn);
+        if (count($claves) !== count($categorias) || array_diff($claves, array_keys($categorias))) {
+            facJson(['ok' => false, 'mensaje' => 'La lista de categorías cambió. Recargá la página.'], 409);
+        }
+        $conn->begin_transaction();
+        $stmt = $conn->prepare("UPDATE carta_categorias SET orden = ? WHERE clave = ?");
+        foreach ($claves as $i => $clave) {
+            $orden = ($i + 1) * 10;
+            $stmt->bind_param('is', $orden, $clave);
+            $stmt->execute();
+        }
+        $stmt->close();
+        $conn->commit();
+        facJson(['ok' => true, 'mensaje' => 'Orden guardado.']);
+    }
+
+    if ($accion === 'categoria_eliminar') {
+        $clave = (string) ($body['clave'] ?? '');
+        $stmt = $conn->prepare("SELECT COUNT(*) FROM carta_productos WHERE categoria = ?");
+        $stmt->bind_param('s', $clave);
+        $stmt->execute();
+        $usados = (int) $stmt->get_result()->fetch_row()[0];
+        $stmt->close();
+        if ($usados > 0) {
+            facJson(['ok' => false, 'mensaje' => "Tiene {$usados} " . ($usados === 1 ? 'producto' : 'productos') . '. Pasalos a otra categoría antes de borrarla.'], 409);
+        }
+        if (count(cartaCategorias($conn)) <= 1) facJson(['ok' => false, 'mensaje' => 'La carta necesita al menos una categoría.'], 409);
+        $stmt = $conn->prepare("DELETE FROM carta_categorias WHERE clave = ?");
+        $stmt->bind_param('s', $clave);
+        $stmt->execute();
+        $stmt->close();
+        facJson(['ok' => true, 'mensaje' => 'Categoría eliminada.']);
     }
 
     facJson(['ok' => false, 'mensaje' => 'Acción desconocida.'], 400);

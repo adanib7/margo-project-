@@ -19,6 +19,22 @@ CREATE TABLE IF NOT EXISTS carta_productos (
   actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE IF NOT EXISTS carta_categorias (
+  clave VARCHAR(30) NOT NULL PRIMARY KEY,
+  nombre VARCHAR(40) NOT NULL,
+  orden INT NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Categorías iniciales, solo si la tabla está vacía (no revive las que se borraron).
+INSERT INTO carta_categorias (clave, nombre, orden)
+SELECT * FROM (
+  SELECT 'entradas', 'Entradas', 10 UNION ALL SELECT 'principales', 'Principales', 20
+  UNION ALL SELECT 'guarniciones', 'Guarniciones', 30 UNION ALL SELECT 'postres', 'Postres', 40
+  UNION ALL SELECT 'bebidas', 'Bebidas', 50 UNION ALL SELECT 'vinos', 'Vinos y sidras', 60
+  UNION ALL SELECT 'cafeteria', 'Cafetería', 70 UNION ALL SELECT 'otros', 'Otros', 80
+) AS iniciales
+WHERE NOT EXISTS (SELECT 1 FROM carta_categorias);
+
 CREATE TABLE IF NOT EXISTS turnos_caja (
   id INT AUTO_INCREMENT PRIMARY KEY,
   abierto_por VARCHAR(100) NOT NULL,

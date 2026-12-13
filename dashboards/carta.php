@@ -25,7 +25,10 @@ require_once '../includes/header.php';
       <h1 class="titulo-pagina">Carta y precios<?= cajaBeta() ?></h1>
       <p class="subtitulo-pagina">Lo que el mozo y la caja pueden cargar. Los precios van con IVA incluido.</p>
     </div>
-    <button type="button" class="boton-accion" id="btnNuevoProducto"><span class="material-symbols-outlined" aria-hidden="true">add</span>Nuevo producto</button>
+    <div class="ct-cab-acciones">
+      <button type="button" class="cj-enlace" id="btnCategorias"><span class="material-symbols-outlined" aria-hidden="true">category</span>Categorías</button>
+      <button type="button" class="boton-accion" id="btnNuevoProducto"><span class="material-symbols-outlined" aria-hidden="true">add</span>Nuevo producto</button>
+    </div>
   </header>
 
   <section class="cj-panel ct-web" aria-labelledby="ctWebTit">
@@ -52,9 +55,6 @@ require_once '../includes/header.php';
     </div>
     <div class="filtros-rol" role="group" aria-label="Filtrar por categoría" id="ctFiltros">
       <button type="button" class="filtro-btn filtro-activo" data-cat="">Todas</button>
-      <?php foreach (FAC_CATEGORIAS as $k => $label): ?>
-        <button type="button" class="filtro-btn" data-cat="<?= $h($k) ?>"><?= $h($label) ?></button>
-      <?php endforeach; ?>
     </div>
   </div>
 
@@ -125,9 +125,8 @@ require_once '../includes/header.php';
         <div class="campo-grupo">
           <label class="campo-etiqueta" for="prCategoria">Categoría</label>
           <div class="campo-input-wrapper"><span class="campo-icono material-symbols-outlined">category</span>
-            <select class="campo-input campo-select" id="prCategoria">
-              <?php foreach (FAC_CATEGORIAS as $k => $label): ?><option value="<?= $h($k) ?>"><?= $h($label) ?></option><?php endforeach; ?>
-            </select></div>
+            <select class="campo-input campo-select" id="prCategoria"></select></div>
+          <span class="campo-error" id="prErrorCategoria"></span>
         </div>
         <div class="campo-grupo">
           <label class="campo-etiqueta" for="prPrecio">Precio con IVA ($)</label>
@@ -163,6 +162,36 @@ require_once '../includes/header.php';
         <button type="submit" class="boton-accion boton-modal-submit"><span class="material-symbols-outlined">check</span>Guardar</button>
       </div>
     </form>
+  </div>
+</div>
+
+<div class="modal-fondo" id="modalCategorias" role="dialog" aria-modal="true" aria-labelledby="catTitulo">
+  <div class="modal-contenedor">
+    <div class="modal-encabezado">
+      <div class="modal-icono"><span class="material-symbols-outlined">category</span></div>
+      <div>
+        <h2 class="modal-titulo" id="catTitulo">Categorías de la carta</h2>
+        <p class="modal-subtitulo">El orden es el mismo en la caja, el mozo y la página principal.</p>
+      </div>
+      <button type="button" class="modal-cerrar" data-cerrar="modalCategorias" aria-label="Cerrar"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <div class="modal-form">
+      <ol class="ct-cats" id="catLista" aria-label="Categorías"></ol>
+      <form class="ct-cat-alta" id="formCategoria" novalidate>
+        <div class="campo-grupo">
+          <label class="campo-etiqueta" for="catNueva">Nueva categoría</label>
+          <div class="ct-cat-alta-fila">
+            <div class="campo-input-wrapper"><span class="campo-icono material-symbols-outlined">add_circle</span>
+              <input class="campo-input" type="text" id="catNueva" maxlength="40" placeholder="Ej. Para compartir"></div>
+            <button type="submit" class="boton-accion"><span class="material-symbols-outlined" aria-hidden="true">add</span>Agregar</button>
+          </div>
+          <span class="campo-error" id="catErrorNueva"></span>
+        </div>
+      </form>
+      <div class="modal-acciones">
+        <button type="button" class="boton-secundario" data-cerrar="modalCategorias">Listo</button>
+      </div>
+    </div>
   </div>
 </div>
 

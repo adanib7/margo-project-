@@ -408,7 +408,7 @@ footer .bottom a{color:rgba(245,239,224,.7)}
     <div class="carta-tabs-wrap">
       <div class="carta-tabs" role="tablist" aria-label="Categorías de la carta" data-carta-tabs hidden>
         <?php foreach ($CARTA as $grupo): ?>
-          <button type="button" role="tab" class="carta-tab" id="carta-tab-<?= $h($grupo['clave']) ?>" aria-controls="carta-<?= $h($grupo['clave']) ?>" data-i18n="cat_<?= $h($grupo['clave']) ?>"><?= $h($grupo['nombre']) ?></button>
+          <button type="button" role="tab" class="carta-tab" id="carta-tab-<?= $h($grupo['clave']) ?>" aria-controls="carta-<?= $h($grupo['clave']) ?>"<?= $grupo['traducible'] ? ' data-i18n="cat_' . $h($grupo['clave']) . '"' : '' ?>><?= $h($grupo['nombre']) ?></button>
         <?php endforeach; ?>
       </div>
     </div>
@@ -416,7 +416,7 @@ footer .bottom a{color:rgba(245,239,224,.7)}
     <div class="carta-paneles">
       <?php foreach ($CARTA as $grupo): ?>
       <div class="carta-panel" id="carta-<?= $h($grupo['clave']) ?>">
-        <h3 class="carta-cat" data-i18n="cat_<?= $h($grupo['clave']) ?>"><?= $h($grupo['nombre']) ?></h3>
+        <h3 class="carta-cat"<?= $grupo['traducible'] ? ' data-i18n="cat_' . $h($grupo['clave']) . '"' : '' ?>><?= $h($grupo['nombre']) ?></h3>
         <ul class="carta-lista">
           <?php foreach ($grupo['productos'] as $plato): ?>
           <li class="carta-item">
