@@ -8,7 +8,7 @@ on:
       resubir_todo:
         description: 'Volver a subir todos los archivos del sitio'
         type: boolean
-        default: true
+        default: false
 
 # Evita que dos despliegues modifiquen el mismo registro FTP a la vez.
 concurrency:
@@ -23,49 +23,11 @@ jobs:
       - name: Obtener el código
         uses: actions/checkout@v4
 
-      - name: Reiniciar el registro para resubir todos los archivos
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.resubir_todo }}
+      # Qué se sube y qué no está en el script.
+      - name: Publicar archivos vía FTP
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-        run: |
-          python - <<'PY'
-          import ftplib
-          import os
-
-          with ftplib.FTP() as ftp:
-              ftp.connect(os.environ['FTP_SERVER'], 21, timeout=60)
-              ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
-              ftp.cwd('/htdocs/')
-              # Solo se elimina el registro de sincronizacion, no los archivos del sitio.
-              try:
-                  ftp.delete('.ftp-deploy-sync-state.json')
-                  print('Registro reiniciado. Se subiran todos los archivos del sitio.')
-              except ftplib.error_perm as error:
-                  mensaje = str(error).lower()
-                  if mensaje.startswith('550') and ('no such file' in mensaje or 'not found' in mensaje):
-                      print('No existe un registro anterior. Se realizara una subida completa.')
-                  else:
-                      raise
-          PY
-
-      - name: Sincronizar archivos vía FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          server-dir: /htdocs/
-          # No se suben al hosting: lo de git, los .sql, la documentación y el README.
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            .tmp*/**
-            includes/db_config.php
-            includes/mail_config.php
-            base de datos/**
-            documentacion/**
-            tests/**
-            README.md
+          RESUBIR_TODO: ${{ github.event_name == 'workflow_dispatch' && inputs.resubir_todo }}
+        run: python .github/scripts/desplegar.py
