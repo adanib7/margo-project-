@@ -8,7 +8,7 @@ $LOC_CALLE  = (string) cfg('local.direccion');
 $LOC_LOCAL  = trim(cfg('local.cp') . ' ' . cfg('local.ciudad') . (cfg('local.provincia') !== '' ? ', ' . cfg('local.provincia') : ''));
 $LOC_CIUPRO = trim(cfg('local.ciudad') . (cfg('local.provincia') !== '' ? ', ' . cfg('local.provincia') : ''));
 $h = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
-// Carta pública: se administra y se habilita desde el panel (Carta y precios).
+// Carta pública: se administra y se habilita desde el panel (Carta).
 require_once __DIR__ . '/includes/facturacion_db.php';
 $CARTA = cartaPublica($conn);
 ?>
@@ -396,7 +396,7 @@ footer .bottom a{color:rgba(245,239,224,.7)}
 </section>
 
 <?php if ($CARTA): ?>
-<!-- CARTA (se habilita desde el panel: Carta y precios) -->
+<!-- CARTA (se habilita desde el panel: Carta) -->
 <section class="sec carta" id="carta" aria-labelledby="cartaTitulo">
   <div class="wrap">
     <div class="sec-head center">

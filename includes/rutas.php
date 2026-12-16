@@ -23,6 +23,7 @@ function rutasPantallas(): array
         '/dashboards/mozo.php' => '/mozo',
         '/dashboards/cierre_caja.php' => '/cierre-caja',
         '/dashboards/carta.php' => '/carta',
+        '/dashboards/carta_web.php' => '/carta-web',
         '/dashboards/ventas.php' => '/ventas',
     ];
 }

@@ -64,6 +64,17 @@ require_once '../includes/header.php';
       <p class="tarjeta-texto">Cobrá desde el plano de mesas, dividí cuentas, emití e-Ticket o e-Factura y cerrá la caja.</p>
     </a>
 
+    <a class="tarjeta" href="<?= buildUrl('/dashboards/carta_web.php') ?>">
+      <div class="tarjeta-overlay"></div>
+      <div class="tarjeta-cabecera">
+        <div class="icono icono-primary">
+          <span class="material-symbols-outlined">restaurant_menu</span>
+        </div>
+        <h2>Carta</h2>
+      </div>
+      <p class="tarjeta-texto">Administrá la carta que ven los clientes en la página principal: platos, descripciones y categorías.</p>
+    </a>
+
     <a class="tarjeta" href="<?= buildUrl("/dashboards/admin_plano.php") ?>">
       <div class="tarjeta-overlay"></div>
       <div class="tarjeta-cabecera">

@@ -62,6 +62,14 @@ facEjecutar($conn, function () use ($conn, $esCaja) {
         $destino = (string) ($body['destino'] ?? 'cocina');
         $precio = $body['precio'] ?? null;
         $activo = !empty($body['activo']) ? 1 : 0;
+        // Caja y facturación no manda descripción ni visibilidad: se conservan las guardadas.
+        if ($id > 0 && (!array_key_exists('descripcion', $body) || !array_key_exists('en_web', $body))) {
+            $stmt = $conn->prepare("SELECT descripcion, en_web FROM carta_productos WHERE id = ?");
+            $stmt->bind_param('i', $id);
+            $stmt->execute();
+            $body += $stmt->get_result()->fetch_assoc() ?: [];
+            $stmt->close();
+        }
         $descripcion = trim(preg_replace('/\s+/u', ' ', (string) ($body['descripcion'] ?? '')));
         $enWeb = !array_key_exists('en_web', $body) || !empty($body['en_web']) ? 1 : 0;
         $errores = [];

@@ -67,7 +67,7 @@ function cfgDefaults(): array
         'facturacion.fondo_sugerido'   => '3000',
 
         // ── Carta pública en la portada ──
-        // Apagada hasta que el admin la habilite desde Carta y precios.
+        // Apagada hasta que el admin la habilite desde la pantalla Carta.
         'carta.web_activa' => '0',
     ];
 }
