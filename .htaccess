@@ -32,3 +32,11 @@ RewriteRule ^cierre-caja/?$ dashboards/cierre_caja.php [L]
 RewriteRule ^carta/?$ dashboards/carta.php [L]
 RewriteRule ^carta-web/?$ dashboards/carta_web.php [L]
 RewriteRule ^ventas/?$ dashboards/ventas.php [L]
+
+# Cualquier otra dirección que no exista muestra la página 404 del sitio.
+# Las API y los archivos sueltos (imágenes, estilos…) conservan el 404 simple.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_URI} !/api/
+RewriteCond %{REQUEST_URI} !\.(css|js|map|png|jpe?g|gif|svg|webp|ico|woff2?|txt|xml|json)$ [NC]
+RewriteRule ^ 404.php [L]
